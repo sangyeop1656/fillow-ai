@@ -28,3 +28,26 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(108,92,231,0.2); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(108,92,231,0.4); }
+
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #A594F9; outline-offset: 3px; }
+.card { background: white; border: 1px solid rgba(33,31,44,.07); border-radius: 24px; padding: 24px; box-shadow: 0 1px 16px rgba(33,31,44,.04); min-width: 0; overflow-wrap: anywhere; }
+.btn-primary, .btn-secondary { border-radius: 12px; padding: 12px 18px; min-height: 44px; font-size: 14px; font-weight: 600; }
+.btn-primary { background: #6C5CE7; color: white; }
+.btn-secondary { background: #EDE9FF; color: #6C5CE7; }
+.purchase-dialog { margin: auto; width: min(540px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; border: 0; border-radius: 24px; padding: 24px; color: #211F2C; background: #fff; }
+.purchase-dialog::backdrop { background: rgba(22,20,31,.6); backdrop-filter: blur(4px); }
+.purchase-dialog input, .purchase-dialog select { display: block; width: 100%; min-width: 0; min-height: 44px; border: 1px solid #211f2c26; border-radius: 10px; padding: 10px 12px; background: #F5F4F8; font-size: 16px; }
+.purchase-dialog [aria-invalid=true] { border-color: #D8664A; }
+.calendar-day { min-width: 0; min-height: 52px; margin: 2px 0; border-radius: 15px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 14px; border: 1px solid transparent; }
+.calendar-day.recommended { border-color: #6C5CE7; background: #EDE9FF; }
+.calendar-day.late { background: #FFF0ED; }
+.calendar-day.selected { box-shadow: inset 0 0 0 2px #6C5CE7; font-weight: 700; }
+.calendar-day[aria-current=date] > span:first-child { text-decoration: underline; text-underline-offset: 4px; }
+.marker.purchase { color: #55515e; }
+.marker.ai { color: #6C5CE7; }
+.marker.completed { color: #16875B; font-weight: 700; }
+.marker.overdue { color: #D8664A; }
+@media (max-width: 420px) { .card { padding: 20px; } .purchase-dialog { padding: 20px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

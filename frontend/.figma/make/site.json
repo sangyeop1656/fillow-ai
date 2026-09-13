@@ -1,5 +1,6 @@
 {
-  "description": "Transform Markdown text into beautifully formatted documents, making it easy for writers and developers to create professional content effortlessly.",
+  "title": "Fillow",
+  "description": "구매 기록을 분석해 생활용품의 다음 구매 시기와 적정 수량을 알려드려요.",
   "robots": {
     "index": false
   },
