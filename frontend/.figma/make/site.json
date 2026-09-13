@@ -1,0 +1,10 @@
+{
+  "description": "Transform Markdown text into beautifully formatted documents, making it easy for writers and developers to create professional content effortlessly.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

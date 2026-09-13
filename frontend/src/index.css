@@ -1,0 +1,30 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+
+@theme inline {
+  --color-bg: #F5F4F8;
+  --color-navy: #211F2C;
+  --color-purple: #6C5CE7;
+  --color-lavender: #EDE9FF;
+  --color-green: #16875B;
+  --color-coral: #D8664A;
+  --color-sidebar: #16141F;
+  --font-sans: 'Noto Sans KR', sans-serif;
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background-color: #F5F4F8;
+  color: #211F2C;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(108,92,231,0.2); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(108,92,231,0.4); }
