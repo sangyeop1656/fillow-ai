@@ -1,4 +1,5 @@
 import type { Feedback, Purchase } from "../types/purchase"
+import { usePrediction } from "../services/usePrediction"
 import {
   formatDate,
   interval,
@@ -17,8 +18,10 @@ export default function AnalysisScreen({
   onBack: () => void
   onFeedback: (kind: Feedback["kind"]) => void
 }) {
+  const remote = usePrediction(records, feedback)
   const p = records[records.length - 1]
-  const prediction = predict(records, feedback)
+  const local = remote.status === "error" && remote.localAllowed
+  const prediction = remote.status === "success" ? remote.result!.prediction : local ? predict(records, feedback) : null
   const dates = [...new Set(records.map((r) => r.date))]
   const gaps = dates.slice(1).map((d, i) => interval(dates[i], d))
   let reason = prediction
@@ -35,6 +38,8 @@ export default function AnalysisScreen({
           : "유지되고 있어요."
     } ${reason}`
   }
+  if (remote.status === "success") reason = remote.result!.explanation
+  if (!p) return <section className="card">아직 구매 기록이 없어요. 구매 기록을 추가해 주세요.</section>
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <button className="btn-secondary" onClick={onBack}>
@@ -68,21 +73,33 @@ export default function AnalysisScreen({
           ))}
         </ol>
       </section>
-      {!prediction ? (
+      {remote.status === "loading" && (
+        <section className="card !bg-lavender" role="status" aria-live="polite">
+          {remote.slow ? "서버의 첫 응답을 기다리고 있어요. 서버가 시작되는 데 시간이 걸릴 수 있어요." : "구매 기록을 분석하고 있어요…"}
+        </section>
+      )}
+      {remote.status === "error" && (
+        <section className="card !bg-red-50" role="alert">
+          <p className="text-sm mb-3">{remote.error}</p>
+          {local && <p className="text-sm mb-3">서버 연결 실패로 기기에서 계산한 결과입니다. AI 설명은 포함되지 않아요.</p>}
+          <button className="btn-secondary" onClick={remote.retry}>다시 분석하기</button>
+        </section>
+      )}
+      {(remote.status === "success" || local) && !prediction ? (
         <section className="card bg-lavender">
           <p>
-            {records.length === 1
+            {remote.result?.explanation || (records.length === 1
               ? "첫 구매가 등록됐어요. 다음 구매 기록부터 개인 구매 주기를 분석할 수 있어요."
-              : "서로 다른 날짜의 구매 기록이 필요해요. 같은 날 구매는 하나의 구매일로 분석해요."}
+              : "서로 다른 날짜의 구매 기록이 필요해요. 같은 날 구매는 하나의 구매일로 분석해요.")}
           </p>
         </section>
-      ) : (
+      ) : prediction ? (
         <>
           <section className="card !bg-lavender">
-            <h3 className="text-purple font-bold mb-3">✦ AI 추천 이유</h3>
+            <h3 className="text-purple font-bold mb-3">✦ {local ? "기기에서 계산한 구매주기 안내" : remote.result?.explanationSource === "ai" ? "AI 추천 설명" : "구매주기 기반 안내"}</h3>
             {prediction.provisional && (
               <p className="text-sm font-semibold mb-3">
-                임시 예측 · 예측 정확도를 높이려면 기록이 더 필요해요.
+                제한적인 추정 · 하나의 구매 간격만으로 계산했어요.
               </p>
             )}
             <p className="text-sm leading-7 mb-5">{reason}</p>
@@ -100,7 +117,7 @@ export default function AnalysisScreen({
                 ["다음 구매 예상일", formatDate(prediction.expectedDate)],
                 ["권장 구매일", formatDate(prediction.recommendedDate)],
                 ["추천 수량", `${prediction.quantity}개`],
-                ["예측 신뢰도", `${prediction.confidence}%`],
+                ["구매 간격 일관성", prediction.consistency === null ? "기록 부족" : `${prediction.consistency}%`],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-2xl bg-white/70 p-4">
                   <p className="text-xs text-navy/60 mb-1">{label}</p>
@@ -109,9 +126,13 @@ export default function AnalysisScreen({
               ))}
             </div>
             <p className="text-xs text-navy/60 mt-4">
-              브라우저에서 계산한 임시 예측이에요. 신뢰도는 기록 간격의 일관성을
-              나타내는 참고값이며, 실제 사용량에 따라 달라질 수 있어요.
+              {prediction.consistencyBasis}
             </p>
+            <p className="text-xs text-navy/60 mt-3">{prediction.quantityBasis}</p>
+            {prediction.status === "overdue" && <p className="text-sm text-coral mt-4 font-semibold">구매 확인 필요 · 권장 구매일이 지났어요. 실제 재고를 확인해 주세요.</p>}
+            {prediction.status === "due_soon" && <p className="text-sm text-purple mt-4 font-semibold">구매 시점이 다가왔어요. 재고를 확인해 주세요.</p>}
+            {remote.result?.notices.map((notice) => <p key={notice} className="text-xs text-navy/60 mt-3">{notice}</p>)}
+            {local && <p className="text-xs text-navy/60 mt-3">안내는 앱 안에서만 표시해요. 자동 푸시는 제공하지 않아요.</p>}
           </section>
           <section className="card">
             <h3 className="font-semibold mb-2">현재 재고 상태는요?</h3>
@@ -133,7 +154,7 @@ export default function AnalysisScreen({
               </button>
               <button
                 className="btn-primary"
-                disabled={records.some((r) => r.date === today())}
+                disabled={records.some((r) => r.date === today()) || prediction.quantity > 10000}
                 onClick={() => onFeedback("bought")}
               >
                 오늘 구매했어요
@@ -144,9 +165,10 @@ export default function AnalysisScreen({
                 오늘 구매 기록이 등록되어 있어요.
               </p>
             )}
+            {prediction.quantity > 10000 && <p className="text-xs text-coral mt-3">최근 합산 수량이 한 번에 등록할 수 있는 범위를 넘었어요. 실제 구매 수량으로 구매 기록을 직접 추가해 주세요.</p>}
           </section>
         </>
-      )}
+      ) : null}
     </div>
   )
 }

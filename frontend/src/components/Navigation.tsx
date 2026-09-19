@@ -149,7 +149,7 @@ function Sidebar({
         ))}
       </nav>
 
-      {/* AI Hint */}
+      {/* In-app reminder description */}
       <div
         className="mx-4 mb-8 rounded-2xl p-4"
         style={{
@@ -162,13 +162,13 @@ function Sidebar({
             <SparkleIcon />
           </span>
           <span className="text-xs font-medium" style={{ color: "#A594F9" }}>
-            AI 메시지
+            구매 시점 안내
           </span>
         </div>
         <p className="text-white/60 text-xs leading-relaxed">
-          AI가 필요한 때만
+          앱을 열면 구매 시점을
           <br />
-          구매를 알려드려요.
+          확인할 수 있어요.
         </p>
       </div>
     </aside>

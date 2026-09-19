@@ -1,6 +1,6 @@
 {
   "title": "Fillow",
-  "description": "구매 기록을 분석해 생활용품의 다음 구매 시기와 적정 수량을 알려드려요.",
+  "description": "생활용품 구매 기록으로 다음 구매 시점을 계산하고 최근 구매 수량을 참고값으로 알려드려요.",
   "robots": {
     "index": false
   },

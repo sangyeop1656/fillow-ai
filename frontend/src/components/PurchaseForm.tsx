@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { categories, type Purchase } from "../types/purchase"
-import { today } from "../services/prediction"
+import { isCalendarDate, today } from "../services/prediction"
 export default function PurchaseForm({
   onClose,
   onSave,
@@ -51,11 +51,13 @@ export default function PurchaseForm({
           const value = (key: string) => String(form.get(key) || "").trim()
           const err: Record<string, string> = {}
           if (!value("name")) err.name = "제품명을 입력해 주세요."
+          for (const key of ["name", "capacity", "store", "memo"]) {
+            if (value(key).length > (key === "memo" ? 500 : 120)) err[key] = "입력이 너무 길어요."
+          }
           if (!categories.includes(value("category") as Purchase["category"]))
             err.category = "카테고리를 선택해 주세요."
           if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(value("date")) ||
-            !Number.isFinite(Date.parse(value("date")))
+            !isCalendarDate(value("date"))
           )
             err.date = "구매일을 입력해 주세요."
           else if (value("date") > today())
@@ -63,9 +65,9 @@ export default function PurchaseForm({
           if (
             !value("quantity") ||
             !Number.isSafeInteger(Number(value("quantity"))) ||
-            Number(value("quantity")) < 1
+            Number(value("quantity")) < 1 || Number(value("quantity")) > 10000
           )
-            err.quantity = "수량은 1 이상의 정수로 입력해 주세요."
+            err.quantity = "수량은 1부터 10,000 사이의 정수로 입력해 주세요."
           setErrors(err)
           if (Object.keys(err).length) {
             requestAnimationFrame(() =>
@@ -146,8 +148,8 @@ export default function PurchaseForm({
                       ? 1
                       : undefined
                 }
-                max={field.key === "date" ? today() : undefined}
-                min={field.key === "quantity" ? 1 : undefined}
+                max={field.key === "date" ? today() : field.key === "quantity" ? 10000 : undefined}
+                min={field.key === "quantity" ? 1 : field.key === "date" ? "1900-01-01" : undefined}
                 step={field.key === "quantity" ? 1 : undefined}
                 maxLength={field.key === "memo" ? 500 : 120}
                 required={field.required}

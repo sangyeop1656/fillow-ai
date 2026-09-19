@@ -70,7 +70,7 @@ export default function App() {
       ],
     }
     if (persist(next)) {
-      setDate("2026-09-02")
+      setDate(samplePurchases[samplePurchases.length - 1].date)
       showToast("샘플 구매 기록을 불러왔어요.")
     }
   }
@@ -93,6 +93,7 @@ export default function App() {
     const last = analysis.records[analysis.records.length - 1]
     if (kind === "bought" && analysis.records.some((p) => p.date === today()))
       return
+    if (kind === "bought" && prediction.quantity > 10000) return
     const purchase: Purchase = {
       ...last,
       id: crypto.randomUUID(),
@@ -116,7 +117,7 @@ export default function App() {
         feedback: [...data.feedback, feedback],
       })
     ) {
-      showToast("피드백을 반영했어요. 다음 예측을 더 정확하게 조정할게요.")
+      showToast("피드백을 저장했어요. 구매주기 안내에 반영할게요.")
       if (kind === "bought") {
         setDate(today())
         setScreen("calendar")
@@ -166,9 +167,11 @@ export default function App() {
             </p>
             {prediction?.provisional && (
               <p className="text-xs text-purple mt-2">
-                예측 정확도를 높이려면 기록이 더 필요해요.
+                하나의 간격으로 계산한 제한적인 추정이에요.
               </p>
             )}
+            {prediction?.status === "overdue" && <p className="text-sm text-coral mt-3 font-semibold">구매 확인 필요 · 권장 구매일이 지났어요.</p>}
+            {prediction?.status === "due_soon" && <p className="text-sm text-purple mt-3 font-semibold">권장 구매일이 다가왔어요. 재고를 확인해 주세요.</p>}
             <p className="text-xs text-purple mt-4">구매 주기 분석 보기 →</p>
           </button>
         )
@@ -213,14 +216,14 @@ export default function App() {
                 <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-purple opacity-10 blur-3xl" />
                 <div className="relative">
                   <span className="inline-flex rounded-full bg-purple/25 text-[#A594F9] border border-purple/30 text-xs px-3 py-1.5 mb-6">
-                    ✦ AI REPLENISHMENT
+                    ✦ FILLOW · 구매주기 안내
                   </span>
                   <h2 className="text-3xl lg:text-4xl font-bold text-white mb-4 leading-tight">
                     떨어지기 전에, 필요한 만큼만.
                   </h2>
                   <p className="text-white/60 text-sm leading-relaxed mb-8 max-w-sm">
-                    구매 기록을 분석해 생활용품의 다음 구매 시기와 적정 수량을
-                    알려드려요.
+                    구매 기록을 바탕으로 다음 구매 시기와 최근 구매 수량을
+                    참고값으로 알려드려요.
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <button
@@ -254,11 +257,13 @@ export default function App() {
                 <button
                   className="btn-secondary mb-6"
                   onClick={() => {
-                    setDate("2026-10-09")
+                    const sample = groups.find((g) => g.records[0]?.source === "sample")
+                    const recommendation = sample && predict(sample.records, data.feedback)
+                    if (recommendation) setDate(recommendation.recommendedDate)
                     setScreen("calendar")
                   }}
                 >
-                  샘플의 10월 추천 보기 →
+                  샘플의 권장 구매일 보기 →
                 </button>
               )}
               {groups.length > 0 && (
@@ -277,7 +282,7 @@ export default function App() {
                     {screen === "calendar" ? "구매 캘린더" : "구매 기록"}
                   </h1>
                   <p className="text-sm text-navy/60">
-                    구매 기록과 AI 추천일을 한눈에 확인하세요.
+                    구매 기록과 구매주기로 계산한 권장일을 한눈에 확인하세요.
                   </p>
                 </div>
                 <button
@@ -312,6 +317,7 @@ export default function App() {
           )}
           {screen === "analysis" && analysis && (
             <AnalysisScreen
+              key={analysis.key}
               records={analysis.records}
               feedback={data.feedback}
               onBack={() => setScreen("calendar")}
@@ -331,6 +337,8 @@ export default function App() {
                   다른 기기와 공유되지 않아요. 브라우저 데이터를 삭제하면 기록도
                   삭제돼요.
                 </p>
+                <p className="text-sm text-navy/60">분석 시 제품명·구매일·수량·재고 피드백을 서버로 보내요. AI가 설정되어 있으면 제품명과 계산 요약을 Google Gemini로 보내 설명을 만들어요. 구매 메모와 구매처는 전송하지 않아요.</p>
+                <p className="text-sm text-navy/60">구매 알림은 앱을 열었을 때 표시해요. 브라우저를 닫아도 오는 자동 푸시는 제공하지 않아요.</p>
                 <button
                   className="btn-primary w-full"
                   onClick={() => setFormOpen(true)}

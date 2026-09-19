@@ -14,7 +14,7 @@ type Event = {
 }
 const labels = {
   purchase: "실제 구매 기록",
-  ai: "AI 다음 구매 추천",
+  ai: "구매주기 기반 권장일",
   completed: "재구매 완료",
   overdue: "권장 구매일 지남",
 }
@@ -199,7 +199,7 @@ export default function PurchaseCalendar({
                   </>
                 )}
                 {e.kind === "overdue" && (
-                  <p>권장일 이후의 구매 기록이 아직 없어요.</p>
+                  <p>구매 확인 필요 · 실제 재고와 구매 기록을 확인해 주세요.</p>
                 )}
               </div>
               <button

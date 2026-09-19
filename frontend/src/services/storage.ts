@@ -1,4 +1,5 @@
 import { categories, type StoreData } from "../types/purchase"
+import { isCalendarDate } from "./prediction"
 const KEY = "fillow.purchases.v1"
 export const emptyData = (): StoreData => ({
   version: 1,
@@ -10,27 +11,28 @@ export function loadData(): StoreData {
   if (!raw) return emptyData()
   const data = JSON.parse(raw)
   if (
-    data.version !== 1 ||
+    !data || data.version !== 1 ||
     !Array.isArray(data.purchases) ||
     !Array.isArray(data.feedback) ||
     !data.purchases.every(
       (p: any) =>
-        typeof p.id === "string" &&
+        p && typeof p.id === "string" &&
         typeof p.name === "string" &&
         p.name.trim() &&
         categories.includes(p.category) &&
-        /^\d{4}-\d{2}-\d{2}$/.test(p.date) &&
+        isCalendarDate(p.date) &&
         Number.isInteger(p.quantity) &&
-        p.quantity >= 1 &&
+        p.quantity >= 1 && p.quantity <= 10000 &&
+        ["capacity", "store", "memo"].every((key) => p[key] === undefined || typeof p[key] === "string") &&
         ["sample", "manual"].includes(p.source),
     ) ||
     !data.feedback.every(
       (f: any) =>
-        typeof f.id === "string" &&
+        f && typeof f.id === "string" &&
         typeof f.productKey === "string" &&
         ["left", "empty", "bought"].includes(f.kind) &&
-        typeof f.date === "string" &&
-        typeof f.recommendedDate === "string",
+        isCalendarDate(f.date) &&
+        isCalendarDate(f.recommendedDate),
     )
   )
     throw new Error("Invalid saved data")
